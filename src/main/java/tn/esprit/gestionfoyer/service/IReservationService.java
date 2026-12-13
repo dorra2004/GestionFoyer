@@ -30,4 +30,6 @@ public interface IReservationService {
     List<Chambre> getChambresNonReserveParNomUniversiteEtTypeChambre(
             String nomUniversite,
             TypeChambre type);
+
+    List<Chambre> getChambresNonReserveesAnneeUniversitaireActuelle();
 }

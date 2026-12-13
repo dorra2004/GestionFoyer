@@ -1,6 +1,7 @@
 package tn.esprit.gestionfoyer.service;
 
 import tn.esprit.gestionfoyer.entity.Chambre;
+import tn.esprit.gestionfoyer.entity.TypeChambre;
 
 import java.util.List;
 
@@ -15,4 +16,8 @@ public interface IChambreService {
     public Chambre assignChambreToBloc(Long chambreId, Long blocId);
 
     List<Chambre> getChambresParNomUniversite(String nomUniversite);
+
+    List<Chambre> getChambresParBlocEtType(long idBloc, TypeChambre typeC);
+
+    List<Chambre> getChambresParBlocEtTypeJPQL(long idBloc, TypeChambre typeC);
 }

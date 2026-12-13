@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.gestionfoyer.entity.Chambre;
+import tn.esprit.gestionfoyer.entity.TypeChambre;
 import tn.esprit.gestionfoyer.service.IChambreService;
 
 import java.util.List;
@@ -57,5 +58,19 @@ public class ChambreRestController {
     @GetMapping("/get-chambres-par-nom-universite")
     public List<Chambre> getChambresParNomUniversite(@RequestParam String nomUniversite) {
         return chambreService.getChambresParNomUniversite(nomUniversite);
+    }
+
+    @GetMapping("/get-chambres-par-bloc-et-type/{idBloc}")
+    public List<Chambre> getChambresParBlocEtType(
+            @PathVariable long idBloc,
+            @RequestParam TypeChambre typeC) {
+        return chambreService.getChambresParBlocEtType(idBloc, typeC);
+    }
+
+    @GetMapping("/get-chambres-par-bloc-et-type-jpql/{idBloc}")
+    public List<Chambre> getChambresParBlocEtTypeJPQL(
+            @PathVariable long idBloc,
+            @RequestParam TypeChambre typeC) {
+        return chambreService.getChambresParBlocEtTypeJPQL(idBloc, typeC);
     }
 }

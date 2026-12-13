@@ -160,24 +160,23 @@ public class ReservationServiceImpl implements IReservationService {
             );
         }
 
-        List<Etudiant> occupants = reservation.getEtudiants() == null
-                ? List.of()
-                : new ArrayList<>(reservation.getEtudiants());
-        occupants.stream()
-                .filter(occupant -> occupant.getReservations() != null)
-                .forEach(occupant -> occupant.getReservations().remove(reservation));
-        if (!occupants.isEmpty()) {
-            etudiantRepository.saveAll(occupants);
+        if (reservation.getEtudiants() != null) {
+            reservation.getEtudiants().remove(etudiant);
+        }
+        if (etudiant.getReservations() != null) {
+            etudiant.getReservations().remove(reservation);
+        }
+        etudiantRepository.save(etudiant);
+
+        if (reservation.getEtudiants() == null || reservation.getEtudiants().isEmpty()) {
+            Chambre chambre = reservation.getChambre();
+            if (chambre != null && chambre.getReservations() != null) {
+                chambre.getReservations().remove(reservation);
+            }
+            reservation.setChambre(null);
+            reservation.setEstValide(false);
         }
 
-        Chambre chambre = reservation.getChambre();
-        if (chambre != null && chambre.getReservations() != null) {
-            chambre.getReservations().remove(reservation);
-        }
-
-        reservation.setEtudiants(new HashSet<>());
-        reservation.setChambre(null);
-        reservation.setEstValide(false);
         return reservationRepository.save(reservation);
     }
 
@@ -201,6 +200,20 @@ public class ReservationServiceImpl implements IReservationService {
         return chambreRepository
                 .findByBloc_Foyer_Universite_NomUniversiteAndTypeC(nomUniversite, type)
                 .stream()
+                .filter(chambre -> chambre.getReservations() == null
+                        || chambre.getReservations().stream().noneMatch(reservation ->
+                        reservation.isEstValide()
+                                && reservation.getAnneeUniversitaire() != null
+                                && toLocalDate(reservation.getAnneeUniversitaire())
+                                .equals(academicYearStart)))
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Chambre> getChambresNonReserveesAnneeUniversitaireActuelle() {
+        LocalDate academicYearStart = currentAcademicYearStart();
+        return chambreRepository.findAll().stream()
                 .filter(chambre -> chambre.getReservations() == null
                         || chambre.getReservations().stream().noneMatch(reservation ->
                         reservation.isEstValide()

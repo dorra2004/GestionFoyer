@@ -108,7 +108,7 @@ class ReservationServiceImplTest {
     }
 
     @Test
-    void cancellationInvalidatesReservationAndReleasesRoomAndAllOccupants() {
+    void cancellationRemovesOnlyRequestedStudentAndPreservesSharedReservation() {
         Chambre chambre = new Chambre();
         chambre.setNumeroChambre(21L);
         chambre.setTypeC(TypeChambre.DOUBLE);
@@ -127,6 +127,9 @@ class ReservationServiceImplTest {
         Etudiant secondStudent = new Etudiant();
         secondStudent.setCin(55443322L);
         etudiantRepository.save(secondStudent);
+        Etudiant thirdStudent = new Etudiant();
+        thirdStudent.setCin(99887766L);
+        etudiantRepository.save(thirdStudent);
 
         Reservation reservation = reservationService.ajouterReservation(blocId, firstStudent.getCin());
         reservationService.ajouterReservation(blocId, secondStudent.getCin());
@@ -134,17 +137,56 @@ class ReservationServiceImplTest {
 
         Reservation cancelled = reservationService.annulerReservation(firstStudent.getCin());
 
+        assertTrue(cancelled.isEstValide());
+        assertEquals(roomId, cancelled.getChambre().getIdChambre());
+        assertEquals(Set.of(secondStudent.getIdEtudiant()),
+                cancelled.getEtudiants().stream().map(Etudiant::getIdEtudiant)
+                        .collect(java.util.stream.Collectors.toSet()));
+        assertTrue(etudiantRepository.findByCin(firstStudent.getCin())
+                .orElseThrow().getReservations().isEmpty());
+        assertEquals(1, etudiantRepository.findByCin(secondStudent.getCin())
+                .orElseThrow().getReservations().size());
+        assertEquals(1, chambreRepository.findById(roomId)
+                .orElseThrow().getReservations().size());
+        assertTrue(reservationRepository.findById(reservation.getIdReservation())
+                .orElseThrow().isEstValide());
+
+        Reservation afterFreedCapacity = reservationService.ajouterReservation(
+                blocId, thirdStudent.getCin());
+        assertEquals(reservation.getIdReservation(), afterFreedCapacity.getIdReservation());
+        assertEquals(2, afterFreedCapacity.getEtudiants().size());
+    }
+
+    @Test
+    void cancellingLastStudentInvalidatesReservationAndReleasesRoom() {
+        Chambre chambre = new Chambre();
+        chambre.setNumeroChambre(22L);
+        chambre.setTypeC(TypeChambre.SIMPLE);
+
+        Bloc bloc = new Bloc();
+        bloc.setNomBloc("BlocD");
+        bloc.setCapaciteBloc(20L);
+        chambre.setBloc(bloc);
+        bloc.setChambres(Set.of(chambre));
+        bloc = blocRepository.save(bloc);
+
+        Etudiant student = new Etudiant();
+        student.setCin(66778899L);
+        student = etudiantRepository.save(student);
+
+        Reservation reservation = reservationService.ajouterReservation(
+                bloc.getIdBloc(), student.getCin());
+        long roomId = reservation.getChambre().getIdChambre();
+
+        Reservation cancelled = reservationService.annulerReservation(student.getCin());
+
         assertTrue(!cancelled.isEstValide());
         assertNull(cancelled.getChambre());
         assertTrue(cancelled.getEtudiants().isEmpty());
-        assertTrue(etudiantRepository.findByCin(firstStudent.getCin())
-                .orElseThrow().getReservations().isEmpty());
-        assertTrue(etudiantRepository.findByCin(secondStudent.getCin())
+        assertTrue(etudiantRepository.findByCin(student.getCin())
                 .orElseThrow().getReservations().isEmpty());
         assertTrue(chambreRepository.findById(roomId)
                 .orElseThrow().getReservations().isEmpty());
-        assertTrue(!reservationRepository.findById(reservation.getIdReservation())
-                .orElseThrow().isEstValide());
     }
 
     @Test
@@ -195,10 +237,15 @@ class ReservationServiceImplTest {
                 reservationService.getChambresNonReserveParNomUniversiteEtTypeChambre(
                         "Université de test",
                         TypeChambre.SIMPLE);
+        List<Chambre> availableRoomsAcrossUniversities =
+                reservationService.getChambresNonReserveesAnneeUniversitaireActuelle();
 
         assertEquals(1, reservationsForUniversity.size());
         assertEquals(reservation.getIdReservation(), reservationsForUniversity.get(0).getIdReservation());
         assertEquals(1, availableRooms.size());
         assertEquals(availableRoom.getNumeroChambre(), availableRooms.get(0).getNumeroChambre());
+        assertEquals(1, availableRoomsAcrossUniversities.size());
+        assertEquals(availableRoom.getNumeroChambre(),
+                availableRoomsAcrossUniversities.get(0).getNumeroChambre());
     }
 }

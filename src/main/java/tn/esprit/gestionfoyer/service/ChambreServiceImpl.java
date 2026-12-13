@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import tn.esprit.gestionfoyer.entity.Bloc;
 import tn.esprit.gestionfoyer.entity.Chambre;
+import tn.esprit.gestionfoyer.entity.TypeChambre;
 import tn.esprit.gestionfoyer.repository.BlocRepository;
 import tn.esprit.gestionfoyer.repository.ChambreRepository;
 
@@ -52,5 +53,15 @@ public class ChambreServiceImpl implements tn.esprit.gestionfoyer.service.IChamb
     @Override
     public List<Chambre> getChambresParNomUniversite(String nomUniversite) {
         return chambreRepository.findByBloc_Foyer_Universite_NomUniversite(nomUniversite);
+    }
+
+    @Override
+    public List<Chambre> getChambresParBlocEtType(long idBloc, TypeChambre typeC) {
+        return chambreRepository.findByBloc_IdBlocAndTypeC(idBloc, typeC);
+    }
+
+    @Override
+    public List<Chambre> getChambresParBlocEtTypeJPQL(long idBloc, TypeChambre typeC) {
+        return chambreRepository.findByBlocAndTypeJpql(idBloc, typeC);
     }
 }

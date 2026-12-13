@@ -68,6 +68,10 @@ class RestEndpointsTest {
         assertEndpoint(put("/Chambre/assign-chambre-to-bloc/1/2"), status().isOk());
         assertEndpoint(get("/Chambre/get-chambres-par-nom-universite")
                 .param("nomUniversite", "Université de test"), status().isOk());
+        assertEndpoint(get("/Chambre/get-chambres-par-bloc-et-type/1")
+                .param("typeC", "SIMPLE"), status().isOk());
+        assertEndpoint(get("/Chambre/get-chambres-par-bloc-et-type-jpql/1")
+                .param("typeC", "SIMPLE"), status().isOk());
     }
 
     @Test
