@@ -9,16 +9,17 @@ import tn.esprit.gestionfoyer.entity.Etudiant;
 import tn.esprit.gestionfoyer.entity.Reservation;
 import tn.esprit.gestionfoyer.entity.TypeChambre;
 import tn.esprit.gestionfoyer.repository.BlocRepository;
+import tn.esprit.gestionfoyer.repository.ChambreRepository;
 import tn.esprit.gestionfoyer.repository.EtudiantRepository;
 import tn.esprit.gestionfoyer.repository.ReservationRepository;
 
-import java.sql.Date;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
-import java.util.Comparator;
 
 @Service
 @AllArgsConstructor
@@ -27,6 +28,7 @@ public class ReservationServiceImpl implements IReservationService {
     private final ReservationRepository reservationRepository;
     private final BlocRepository blocRepository;
     private final EtudiantRepository etudiantRepository;
+    private final ChambreRepository chambreRepository;
 
     @Override
     public List<Reservation> retrieveAllReservations() {
@@ -61,7 +63,7 @@ public class ReservationServiceImpl implements IReservationService {
 
     @Override
     @Transactional
-    public Reservation ajouterReservation(long idBloc, long cinEtudiant) {
+    public Reservation ajouterReservation(Long idBloc, Long cinEtudiant) {
         Bloc bloc = blocRepository.findById(idBloc)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Bloc introuvable avec l'id : " + idBloc
@@ -71,11 +73,8 @@ public class ReservationServiceImpl implements IReservationService {
                         "Etudiant introuvable avec le CIN : " + cinEtudiant
                 ));
 
-        LocalDate today = LocalDate.now();
-        int academicYearStart = today.getMonthValue() >= 9
-                ? today.getYear()
-                : today.getYear() - 1;
-        LocalDate academicYearDate = LocalDate.of(academicYearStart, 9, 1);
+        LocalDate academicYearDate = currentAcademicYearStart();
+        int academicYearStart = academicYearDate.getYear();
         String academicYear = academicYearStart + "-" + (academicYearStart + 1);
 
         List<Chambre> chambres = bloc.getChambres() == null
@@ -90,8 +89,8 @@ public class ReservationServiceImpl implements IReservationService {
                     ? null
                     : chambre.getReservations().stream()
                     .filter(existing -> existing.getAnneeUniversitaire() != null
-                            && new Date(existing.getAnneeUniversitaire().getTime())
-                            .toLocalDate().equals(academicYearDate))
+                            && existing.isEstValide()
+                            && toLocalDate(existing.getAnneeUniversitaire()).equals(academicYearDate))
                     .findFirst()
                     .orElse(null);
 
@@ -112,7 +111,7 @@ public class ReservationServiceImpl implements IReservationService {
                 reservation.setIdReservation(
                         chambre.getNumeroChambre() + "-" + bloc.getNomBloc() + "-" + academicYear
                 );
-                reservation.setAnneeUniversitaire(Date.valueOf(academicYearDate));
+                reservation.setAnneeUniversitaire(java.sql.Date.valueOf(academicYearDate));
                 reservation.setEstValide(true);
                 reservation.setChambre(chambre);
                 reservation.setEtudiants(new HashSet<>());
@@ -140,7 +139,7 @@ public class ReservationServiceImpl implements IReservationService {
 
     @Override
     @Transactional
-    public Reservation annulerReservation(long cinEtudiant) {
+    public Reservation annulerReservation(Long cinEtudiant) {
         Etudiant etudiant = etudiantRepository.findByCin(cinEtudiant)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Etudiant introuvable avec le CIN : " + cinEtudiant
@@ -182,6 +181,35 @@ public class ReservationServiceImpl implements IReservationService {
         return reservationRepository.save(reservation);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<Reservation> getReservationParAnneeUniversitaireEtNomUniversite(
+            Date anneeUniversite,
+            String nomUniversite) {
+        return reservationRepository
+                .findByAnneeUniversitaireAndChambre_Bloc_Foyer_Universite_NomUniversite(
+                        anneeUniversite,
+                        nomUniversite);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Chambre> getChambresNonReserveParNomUniversiteEtTypeChambre(
+            String nomUniversite,
+            TypeChambre type) {
+        LocalDate academicYearStart = currentAcademicYearStart();
+        return chambreRepository
+                .findByBloc_Foyer_Universite_NomUniversiteAndTypeC(nomUniversite, type)
+                .stream()
+                .filter(chambre -> chambre.getReservations() == null
+                        || chambre.getReservations().stream().noneMatch(reservation ->
+                        reservation.isEstValide()
+                                && reservation.getAnneeUniversitaire() != null
+                                && toLocalDate(reservation.getAnneeUniversitaire())
+                                .equals(academicYearStart)))
+                .toList();
+    }
+
     private int capacityFor(TypeChambre type) {
         if (type == null) {
             throw new IllegalStateException("Le type de chambre doit être renseigné");
@@ -191,5 +219,17 @@ public class ReservationServiceImpl implements IReservationService {
             case DOUBLE -> 2;
             case TRIPLE -> 3;
         };
+    }
+
+    private LocalDate currentAcademicYearStart() {
+        LocalDate today = LocalDate.now();
+        int academicYearStart = today.getMonthValue() >= 9
+                ? today.getYear()
+                : today.getYear() - 1;
+        return LocalDate.of(academicYearStart, 9, 1);
+    }
+
+    private LocalDate toLocalDate(Date date) {
+        return new java.sql.Date(date.getTime()).toLocalDate();
     }
 }

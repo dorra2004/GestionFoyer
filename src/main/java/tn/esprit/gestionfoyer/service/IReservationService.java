@@ -1,7 +1,10 @@
 package tn.esprit.gestionfoyer.service;
 
+import tn.esprit.gestionfoyer.entity.Chambre;
 import tn.esprit.gestionfoyer.entity.Reservation;
+import tn.esprit.gestionfoyer.entity.TypeChambre;
 
+import java.util.Date;
 import java.util.List;
 
 public interface IReservationService {
@@ -16,7 +19,15 @@ public interface IReservationService {
 
     Reservation modifyReservation(Reservation reservation);
 
-    Reservation ajouterReservation(long idBloc, long cinEtudiant);
+    Reservation ajouterReservation(Long idBloc, Long cinEtudiant);
 
-    Reservation annulerReservation(long cinEtudiant);
+    Reservation annulerReservation(Long cinEtudiant);
+
+    List<Reservation> getReservationParAnneeUniversitaireEtNomUniversite(
+            Date anneeUniversite,
+            String nomUniversite);
+
+    List<Chambre> getChambresNonReserveParNomUniversiteEtTypeChambre(
+            String nomUniversite,
+            TypeChambre type);
 }

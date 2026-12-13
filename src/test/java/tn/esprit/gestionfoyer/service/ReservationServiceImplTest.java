@@ -4,17 +4,24 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
+import jakarta.persistence.EntityManager;
 import tn.esprit.gestionfoyer.entity.Bloc;
 import tn.esprit.gestionfoyer.entity.Chambre;
 import tn.esprit.gestionfoyer.entity.Etudiant;
+import tn.esprit.gestionfoyer.entity.Foyer;
 import tn.esprit.gestionfoyer.entity.Reservation;
 import tn.esprit.gestionfoyer.entity.TypeChambre;
+import tn.esprit.gestionfoyer.entity.Universite;
 import tn.esprit.gestionfoyer.repository.BlocRepository;
 import tn.esprit.gestionfoyer.repository.EtudiantRepository;
 import tn.esprit.gestionfoyer.repository.ReservationRepository;
 import tn.esprit.gestionfoyer.repository.ChambreRepository;
+import tn.esprit.gestionfoyer.repository.FoyerRepository;
+import tn.esprit.gestionfoyer.repository.UniversiteRepository;
 
 import java.time.LocalDate;
+import java.sql.Date;
+import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -32,6 +39,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ReservationServiceImplTest {
 
     @Autowired
+    private EntityManager entityManager;
+
+    @Autowired
     private IReservationService reservationService;
 
     @Autowired
@@ -45,6 +55,12 @@ class ReservationServiceImplTest {
 
     @Autowired
     private ChambreRepository chambreRepository;
+
+    @Autowired
+    private FoyerRepository foyerRepository;
+
+    @Autowired
+    private UniversiteRepository universiteRepository;
 
     @Test
     void createsReservationWithRequiredFormatAndEnforcesRoomCapacity() {
@@ -129,5 +145,60 @@ class ReservationServiceImplTest {
                 .orElseThrow().getReservations().isEmpty());
         assertTrue(!reservationRepository.findById(reservation.getIdReservation())
                 .orElseThrow().isEstValide());
+    }
+
+    @Test
+    void searchesReservationsByAcademicYearAndUniversityAndFindsUnreservedRooms() {
+        Universite universite = new Universite();
+        universite.setNomUniversite("Université de test");
+        universite = universiteRepository.save(universite);
+
+        Foyer foyer = new Foyer();
+        foyer.setNomFoyer("Foyer test");
+        foyer.setUniversite(universite);
+        foyer = foyerRepository.save(foyer);
+
+        Chambre reservedRoom = new Chambre();
+        reservedRoom.setNumeroChambre(31L);
+        reservedRoom.setTypeC(TypeChambre.SIMPLE);
+        Chambre availableRoom = new Chambre();
+        availableRoom.setNumeroChambre(32L);
+        availableRoom.setTypeC(TypeChambre.SIMPLE);
+
+        Bloc bloc = new Bloc();
+        bloc.setNomBloc("BlocC");
+        bloc.setCapaciteBloc(20L);
+        bloc.setFoyer(foyer);
+        reservedRoom.setBloc(bloc);
+        availableRoom.setBloc(bloc);
+        bloc.setChambres(Set.of(reservedRoom, availableRoom));
+        bloc = blocRepository.save(bloc);
+
+        LocalDate academicYearStart = LocalDate.now().getMonthValue() >= 9
+                ? LocalDate.of(LocalDate.now().getYear(), 9, 1)
+                : LocalDate.of(LocalDate.now().getYear() - 1, 9, 1);
+        Reservation reservation = new Reservation();
+        reservation.setIdReservation("31-BlocC-" + academicYearStart.getYear()
+                + "-" + (academicYearStart.getYear() + 1));
+        reservation.setAnneeUniversitaire(Date.valueOf(academicYearStart));
+        reservation.setEstValide(true);
+        reservation.setChambre(reservedRoom);
+        reservation = reservationRepository.save(reservation);
+        entityManager.flush();
+        entityManager.clear();
+
+        List<Reservation> reservationsForUniversity =
+                reservationService.getReservationParAnneeUniversitaireEtNomUniversite(
+                        Date.valueOf(academicYearStart),
+                        "Université de test");
+        List<Chambre> availableRooms =
+                reservationService.getChambresNonReserveParNomUniversiteEtTypeChambre(
+                        "Université de test",
+                        TypeChambre.SIMPLE);
+
+        assertEquals(1, reservationsForUniversity.size());
+        assertEquals(reservation.getIdReservation(), reservationsForUniversity.get(0).getIdReservation());
+        assertEquals(1, availableRooms.size());
+        assertEquals(availableRoom.getNumeroChambre(), availableRooms.get(0).getNumeroChambre());
     }
 }

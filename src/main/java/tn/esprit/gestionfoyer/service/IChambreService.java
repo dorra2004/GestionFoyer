@@ -14,4 +14,5 @@ public interface IChambreService {
 
     public Chambre assignChambreToBloc(Long chambreId, Long blocId);
 
+    List<Chambre> getChambresParNomUniversite(String nomUniversite);
 }

@@ -53,4 +53,9 @@ public class ChambreRestController {
             @PathVariable("blocId") Long blocId) {
         return chambreService.assignChambreToBloc(chambreId, blocId);
     }
+
+    @GetMapping("/get-chambres-par-nom-universite")
+    public List<Chambre> getChambresParNomUniversite(@RequestParam String nomUniversite) {
+        return chambreService.getChambresParNomUniversite(nomUniversite);
+    }
 }

@@ -48,4 +48,9 @@ public class ChambreServiceImpl implements tn.esprit.gestionfoyer.service.IChamb
         chambre.setBloc(bloc);
         return chambreRepository.save(chambre);
     }
+
+    @Override
+    public List<Chambre> getChambresParNomUniversite(String nomUniversite) {
+        return chambreRepository.findByBloc_Foyer_Universite_NomUniversite(nomUniversite);
+    }
 }

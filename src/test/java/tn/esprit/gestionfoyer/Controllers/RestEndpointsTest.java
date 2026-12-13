@@ -66,6 +66,8 @@ class RestEndpointsTest {
         assertEndpoint(jsonPut("/Chambre/modify-chambre"), status().isOk());
         assertEndpoint(delete("/Chambre/remove-chambre/1"), status().isNoContent());
         assertEndpoint(put("/Chambre/assign-chambre-to-bloc/1/2"), status().isOk());
+        assertEndpoint(get("/Chambre/get-chambres-par-nom-universite")
+                .param("nomUniversite", "Université de test"), status().isOk());
     }
 
     @Test
@@ -94,6 +96,12 @@ class RestEndpointsTest {
         assertEndpoint(jsonPost("/Reservation/add-reservation"), status().isCreated());
         assertEndpoint(post("/Reservation/ajouter-reservation/1/12345678"), status().isCreated());
         assertEndpoint(put("/Reservation/annuler-reservation/12345678"), status().isOk());
+        assertEndpoint(get("/Reservation/get-reservations-par-annee-universitaire-et-nom-universite")
+                .param("anneeUniversite", "2026-09-01")
+                .param("nomUniversite", "Université de test"), status().isOk());
+        assertEndpoint(get("/Reservation/get-chambres-non-reservees-par-nom-universite-et-type-chambre")
+                .param("nomUniversite", "Université de test")
+                .param("type", "SIMPLE"), status().isOk());
         assertEndpoint(jsonPut("/Reservation/modify-reservation"), status().isOk());
         assertEndpoint(delete("/Reservation/remove-reservation/test-id"), status().isNoContent());
     }
