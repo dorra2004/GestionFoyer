@@ -4,6 +4,9 @@ import lombok.AllArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
+import tn.esprit.gestionfoyer.dto.EtudiantRequestDto;
+import tn.esprit.gestionfoyer.dto.EtudiantResponseDto;
 import tn.esprit.gestionfoyer.entity.Etudiant;
 import tn.esprit.gestionfoyer.service.IEtudiantService;
 
@@ -11,7 +14,7 @@ import java.util.List;
 
 @RestController
 
-@RequestMapping("/Etudiant")
+@RequestMapping({"/Etudiant", "/etudiant"})
 public class EtudiantRestController {
     @Autowired
 
@@ -27,14 +30,14 @@ public class EtudiantRestController {
     }
 
     @GetMapping("/retrieve-etudiant/{id}")
-    public Etudiant retrieveEtudiant(@PathVariable("id") Long id) {
+    public EtudiantResponseDto retrieveEtudiant(@PathVariable("id") Long id) {
         return etudiantService.retrieveEtudiant(id);
     }
 
     @PostMapping("/add-etudiant")
     @ResponseStatus(HttpStatus.CREATED)
-    public Etudiant addEtudiant(@RequestBody Etudiant etudiant) {
-        return etudiantService.addEtudiant(etudiant);
+    public EtudiantResponseDto addEtudiant(@Valid @RequestBody EtudiantRequestDto dto) {
+        return etudiantService.addEtudiant(dto);
     }
 
     @DeleteMapping("/remove-etudiant/{id}")

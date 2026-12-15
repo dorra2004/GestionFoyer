@@ -2,7 +2,10 @@ package tn.esprit.gestionfoyer.service;
 
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
+import tn.esprit.gestionfoyer.dto.EtudiantRequestDto;
+import tn.esprit.gestionfoyer.dto.EtudiantResponseDto;
 import tn.esprit.gestionfoyer.entity.Etudiant;
+import tn.esprit.gestionfoyer.mapper.EtudiantMapper;
 import tn.esprit.gestionfoyer.repository.EtudiantRepository;
 
 import java.util.List;
@@ -12,6 +15,7 @@ import java.util.List;
 public class EtudiantServiceImpl implements IEtudiantService {
 
     private final EtudiantRepository etudiantRepository;
+    private final EtudiantMapper etudiantMapper;
 
     @Override
     public List<Etudiant> retrieveAllEtudiants() {
@@ -19,16 +23,18 @@ public class EtudiantServiceImpl implements IEtudiantService {
     }
 
     @Override
-    public Etudiant retrieveEtudiant(Long id) {
-        return etudiantRepository.findById(id)
+    public EtudiantResponseDto retrieveEtudiant(Long id) {
+        Etudiant etudiant = etudiantRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Etudiant introuvable avec l'id : " + id
                 ));
+        return etudiantMapper.toResponseDto(etudiant);
     }
 
     @Override
-    public Etudiant addEtudiant(Etudiant etudiant) {
-        return etudiantRepository.save(etudiant);
+    public EtudiantResponseDto addEtudiant(EtudiantRequestDto dto) {
+        Etudiant etudiant = etudiantMapper.toEntity(dto);
+        return etudiantMapper.toResponseDto(etudiantRepository.save(etudiant));
     }
 
     @Override

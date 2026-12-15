@@ -8,6 +8,8 @@ import tn.esprit.gestionfoyer.entity.Chambre;
 import tn.esprit.gestionfoyer.entity.Etudiant;
 import tn.esprit.gestionfoyer.entity.Reservation;
 import tn.esprit.gestionfoyer.entity.TypeChambre;
+import tn.esprit.gestionfoyer.dto.ReservationResponseDto;
+import tn.esprit.gestionfoyer.mapper.ReservationMapper;
 import tn.esprit.gestionfoyer.repository.BlocRepository;
 import tn.esprit.gestionfoyer.repository.ChambreRepository;
 import tn.esprit.gestionfoyer.repository.EtudiantRepository;
@@ -29,10 +31,22 @@ public class ReservationServiceImpl implements IReservationService {
     private final BlocRepository blocRepository;
     private final EtudiantRepository etudiantRepository;
     private final ChambreRepository chambreRepository;
+    private final ReservationMapper reservationMapper;
 
     @Override
-    public List<Reservation> retrieveAllReservations() {
-        return reservationRepository.findAll();
+    @Transactional(readOnly = true)
+    public List<ReservationResponseDto> retrieveAllReservations() {
+        return reservationRepository.findAll().stream()
+                .map(reservationMapper::toResponseDto)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ReservationResponseDto> getReservationsByEtudiantCin(Long cinEtudiant) {
+        return reservationRepository.findDistinctByEtudiants_Cin(cinEtudiant).stream()
+                .map(reservationMapper::toResponseDto)
+                .toList();
     }
 
     @Override

@@ -1,6 +1,8 @@
 package tn.esprit.gestionfoyer.service;
 
 import tn.esprit.gestionfoyer.entity.Etudiant;
+import tn.esprit.gestionfoyer.dto.EtudiantRequestDto;
+import tn.esprit.gestionfoyer.dto.EtudiantResponseDto;
 
 import java.util.List;
 
@@ -8,9 +10,9 @@ public interface IEtudiantService {
 
     List<Etudiant> retrieveAllEtudiants();
 
-    Etudiant retrieveEtudiant(Long id);
+    EtudiantResponseDto retrieveEtudiant(Long id);
 
-    Etudiant addEtudiant(Etudiant etudiant);
+    EtudiantResponseDto addEtudiant(EtudiantRequestDto dto);
 
     void removeEtudiant(Long id);
 

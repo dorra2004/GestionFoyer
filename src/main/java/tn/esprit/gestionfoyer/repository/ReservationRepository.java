@@ -9,6 +9,8 @@ import java.util.List;
 
 @Repository
 public interface ReservationRepository extends JpaRepository<Reservation, String> {
+    List<Reservation> findDistinctByEtudiants_Cin(Long cin);
+
     List<Reservation> findByAnneeUniversitaireAndChambre_Bloc_Foyer_Universite_NomUniversite(
             Date anneeUniversitaire,
             String nomUniversite);

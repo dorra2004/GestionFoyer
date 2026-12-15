@@ -8,6 +8,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultMatcher;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tn.esprit.gestionfoyer.dto.EtudiantResponseDto;
+import tn.esprit.gestionfoyer.dto.ReservationResponseDto;
+import tn.esprit.gestionfoyer.entity.TypeChambre;
 import tn.esprit.gestionfoyer.service.IBlocService;
 import tn.esprit.gestionfoyer.service.IChambreService;
 import tn.esprit.gestionfoyer.service.IEtudiantService;
@@ -15,8 +18,11 @@ import tn.esprit.gestionfoyer.service.IFoyerService;
 import tn.esprit.gestionfoyer.service.IReservationService;
 import tn.esprit.gestionfoyer.service.IUniversiteService;
 
+import java.util.List;
+
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.mockito.Mockito.when;
 
 @WebMvcTest(controllers = {
         BlocRestController.class,
@@ -78,9 +84,31 @@ class RestEndpointsTest {
     void etudiantCrudEndpoints() throws Exception {
         assertEndpoint(get("/Etudiant/retrieve-all-etudiants"), status().isOk());
         assertEndpoint(get("/Etudiant/retrieve-etudiant/1"), status().isOk());
-        assertEndpoint(jsonPost("/Etudiant/add-etudiant"), status().isCreated());
+        assertEndpoint(get("/etudiant/retrieve-etudiant/1"), status().isOk());
+        assertEndpoint(post("/Etudiant/add-etudiant")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"nomEt":"BenAli","prenomEt":"Sami","cin":12345678}
+                        """), status().isCreated());
+        assertEndpoint(post("/Etudiant/add-etudiant")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"prenomEt":"Ines","cin":87654321}
+                        """), status().isBadRequest());
         assertEndpoint(jsonPut("/Etudiant/modify-etudiant"), status().isOk());
         assertEndpoint(delete("/Etudiant/remove-etudiant/1"), status().isNoContent());
+    }
+
+    @Test
+    void etudiantResponseDoesNotExposePersonalFields() throws Exception {
+        when(etudiantService.retrieveEtudiant(1L))
+                .thenReturn(new EtudiantResponseDto(1L, "BenAli", "Sami", "ESPRIM"));
+
+        mockMvc.perform(get("/Etudiant/retrieve-etudiant/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.idEtudiant").value(1))
+                .andExpect(jsonPath("$.cin").doesNotExist())
+                .andExpect(jsonPath("$.dateNaissance").doesNotExist());
     }
 
     @Test
@@ -96,6 +124,8 @@ class RestEndpointsTest {
     @Test
     void reservationCrudEndpoints() throws Exception {
         assertEndpoint(get("/Reservation/retrieve-all-reservations"), status().isOk());
+        assertEndpoint(get("/retrieve-all-reservations"), status().isOk());
+        assertEndpoint(get("/reservations/etudiant/12345678"), status().isOk());
         assertEndpoint(get("/Reservation/retrieve-reservation/test-id"), status().isOk());
         assertEndpoint(jsonPost("/Reservation/add-reservation"), status().isCreated());
         assertEndpoint(post("/Reservation/ajouter-reservation/1/12345678"), status().isCreated());
@@ -108,6 +138,30 @@ class RestEndpointsTest {
                 .param("type", "SIMPLE"), status().isOk());
         assertEndpoint(jsonPut("/Reservation/modify-reservation"), status().isOk());
         assertEndpoint(delete("/Reservation/remove-reservation/test-id"), status().isNoContent());
+    }
+
+    @Test
+    void reservationResponseContainsOnlySelectedRoomAndStudentData() throws Exception {
+        when(reservationService.retrieveAllReservations()).thenReturn(List.of(
+                new ReservationResponseDto(
+                        "reservation-1",
+                        null,
+                        true,
+                        12L,
+                        TypeChambre.DOUBLE,
+                        "Bloc A",
+                        List.of("BenAli Sami")
+                )
+        ));
+
+        mockMvc.perform(get("/retrieve-all-reservations"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].numeroChambre").value(12))
+                .andExpect(jsonPath("$[0].typeChambre").value("DOUBLE"))
+                .andExpect(jsonPath("$[0].nomBloc").value("Bloc A"))
+                .andExpect(jsonPath("$[0].etudiants[0]").value("BenAli Sami"))
+                .andExpect(jsonPath("$[0].etudiants[0]").isString())
+                .andExpect(jsonPath("$[0].chambre").doesNotExist());
     }
 
     @Test

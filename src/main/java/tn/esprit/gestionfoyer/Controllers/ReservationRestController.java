@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import tn.esprit.gestionfoyer.dto.ReservationResponseDto;
 import tn.esprit.gestionfoyer.entity.Chambre;
 import tn.esprit.gestionfoyer.entity.Reservation;
 import tn.esprit.gestionfoyer.entity.TypeChambre;
@@ -15,7 +16,7 @@ import java.util.List;
 
 @RestController
 
-@RequestMapping("/Reservation")
+@RequestMapping({"/Reservation", ""})
 public class ReservationRestController {
     @Autowired
 
@@ -26,8 +27,14 @@ public class ReservationRestController {
     }
 
     @GetMapping("/retrieve-all-reservations")
-    public List<Reservation> retrieveAllReservations() {
+    public List<ReservationResponseDto> retrieveAllReservations() {
         return reservationService.retrieveAllReservations();
+    }
+
+    @GetMapping("/reservations/etudiant/{cinEtudiant}")
+    public List<ReservationResponseDto> getReservationsByEtudiantCin(
+            @PathVariable("cinEtudiant") Long cinEtudiant) {
+        return reservationService.getReservationsByEtudiantCin(cinEtudiant);
     }
 
     @GetMapping("/retrieve-reservation/{id}")
