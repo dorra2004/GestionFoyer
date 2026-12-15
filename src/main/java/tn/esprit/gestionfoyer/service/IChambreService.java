@@ -20,4 +20,10 @@ public interface IChambreService {
     List<Chambre> getChambresParBlocEtType(long idBloc, TypeChambre typeC);
 
     List<Chambre> getChambresParBlocEtTypeJPQL(long idBloc, TypeChambre typeC);
+
+    void listeChambresParBloc();
+
+    void pourcentageChambreParTypeChambre();
+
+    void nbPlacesDisponibleParChambreAnneeEnCours();
 }

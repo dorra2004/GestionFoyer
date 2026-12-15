@@ -87,7 +87,7 @@ public class ReservationServiceImpl implements IReservationService {
                         "Etudiant introuvable avec le CIN : " + cinEtudiant
                 ));
 
-        LocalDate academicYearDate = currentAcademicYearStart();
+        LocalDate academicYearDate = AcademicYearUtils.currentStart();
         int academicYearStart = academicYearDate.getYear();
         String academicYear = academicYearStart + "-" + (academicYearStart + 1);
 
@@ -104,7 +104,8 @@ public class ReservationServiceImpl implements IReservationService {
                     : chambre.getReservations().stream()
                     .filter(existing -> existing.getAnneeUniversitaire() != null
                             && existing.isEstValide()
-                            && toLocalDate(existing.getAnneeUniversitaire()).equals(academicYearDate))
+                            && AcademicYearUtils.toLocalDate(existing.getAnneeUniversitaire())
+                            .equals(academicYearDate))
                     .findFirst()
                     .orElse(null);
 
@@ -210,7 +211,7 @@ public class ReservationServiceImpl implements IReservationService {
     public List<Chambre> getChambresNonReserveParNomUniversiteEtTypeChambre(
             String nomUniversite,
             TypeChambre type) {
-        LocalDate academicYearStart = currentAcademicYearStart();
+        LocalDate academicYearStart = AcademicYearUtils.currentStart();
         return chambreRepository
                 .findByBloc_Foyer_Universite_NomUniversiteAndTypeC(nomUniversite, type)
                 .stream()
@@ -218,7 +219,7 @@ public class ReservationServiceImpl implements IReservationService {
                         || chambre.getReservations().stream().noneMatch(reservation ->
                         reservation.isEstValide()
                                 && reservation.getAnneeUniversitaire() != null
-                                && toLocalDate(reservation.getAnneeUniversitaire())
+                                && AcademicYearUtils.toLocalDate(reservation.getAnneeUniversitaire())
                                 .equals(academicYearStart)))
                 .toList();
     }
@@ -226,13 +227,13 @@ public class ReservationServiceImpl implements IReservationService {
     @Override
     @Transactional(readOnly = true)
     public List<Chambre> getChambresNonReserveesAnneeUniversitaireActuelle() {
-        LocalDate academicYearStart = currentAcademicYearStart();
+        LocalDate academicYearStart = AcademicYearUtils.currentStart();
         return chambreRepository.findAll().stream()
                 .filter(chambre -> chambre.getReservations() == null
                         || chambre.getReservations().stream().noneMatch(reservation ->
                         reservation.isEstValide()
                                 && reservation.getAnneeUniversitaire() != null
-                                && toLocalDate(reservation.getAnneeUniversitaire())
+                                && AcademicYearUtils.toLocalDate(reservation.getAnneeUniversitaire())
                                 .equals(academicYearStart)))
                 .toList();
     }
@@ -248,15 +249,4 @@ public class ReservationServiceImpl implements IReservationService {
         };
     }
 
-    private LocalDate currentAcademicYearStart() {
-        LocalDate today = LocalDate.now();
-        int academicYearStart = today.getMonthValue() >= 9
-                ? today.getYear()
-                : today.getYear() - 1;
-        return LocalDate.of(academicYearStart, 9, 1);
-    }
-
-    private LocalDate toLocalDate(Date date) {
-        return new java.sql.Date(date.getTime()).toLocalDate();
-    }
 }
